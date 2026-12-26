@@ -10,7 +10,7 @@ use smooth_core::ics::Event;
 use smooth_core::release::{Release, Version};
 use smooth_core::stash::{Sort, Stash};
 use smooth_core::store::{OwnEvent, ScreenTime, Todo};
-use smooth_core::tasks::Task;
+use smooth_core::tasks::{Aside, Task};
 use smooth_core::usage::Plan;
 use smooth_platform as os;
 use smooth_platform::image::Pixels;
@@ -359,6 +359,8 @@ pub struct State {
     pub wins: Vec<os::wins::Win>,
     /// Window → app id.
     pub owner: HashMap<isize, String>,
+    /// Apps with windows that ask to be left out, and why. Those that are shown all the same are among them.
+    pub left_out: Vec<(String, Aside)>,
     pub names: HashMap<String, String>,
     pub active: isize,
     pub attention: HashSet<isize>,
@@ -450,6 +452,7 @@ impl State {
             apps: vec![],
             wins: vec![],
             owner: Default::default(),
+            left_out: vec![],
             names: Default::default(),
             active: 0,
             attention: Default::default(),

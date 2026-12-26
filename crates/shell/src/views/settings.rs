@@ -7,6 +7,7 @@ use smooth_core::config::*;
 use smooth_core::date::minutes;
 use smooth_core::i18n::{plural, tr};
 use smooth_core::release::Version;
+use smooth_core::tasks::Aside;
 use smooth_core::usage::seats;
 use smooth_core::{rect, Rect};
 use std::rc::Rc;
@@ -284,6 +285,22 @@ fn rows(l: &mut List, p: Page) {
             for id in &cfg.bar.hidden_apps {
                 let k = id.clone();
                 l.button(&st.app_name(id), tr("Hidden from the bar"), tr("Show again"), Act::Set(Rc::new(move |c| c.bar.hidden_apps.retain(|x| *x != k))));
+            }
+            // Those that were chosen stay in the list while they are closed, or they could not be switched off.
+            let closed = cfg.bar.always_show.iter().filter(|id| !st.left_out.iter().any(|a| a.0 == **id)).map(|id| (id, None));
+            let apps: Vec<_> = st.left_out.iter().map(|(id, why)| (id, Some(*why))).chain(closed).collect();
+            if !apps.is_empty() {
+                l.section(tr("Always show"));
+                l.note(tr("Windows of these apps stay out of the bar and Alt+Tab, as in Windows. Switch on the ones you miss."));
+            }
+            for (id, why) in apps {
+                let (k, on) = (id.clone(), cfg.bar.always_show.contains(id));
+                let sub = match why {
+                    Some(Aside::Asked) => tr("Asks to be left out"),
+                    Some(Aside::ClickThrough) => tr("Lets clicks through"),
+                    None => "",
+                };
+                l.switch(&st.app_name(id), sub, on, Act::Set(Rc::new(move |c| if on { c.bar.always_show.retain(|x| *x != k) } else { c.bar.always_show.push(k.clone()) })));
             }
         }
         Page::Home => {

@@ -171,6 +171,14 @@ The bar reserves its strip as an ordinary app bar, so maximised windows end abov
 When our tray host forwards an app bar message to Explorer, it re-allocates the shared `APPBARDATA` block for Explorer's process and
 copies Explorer's updated rectangle back, so in-process, elevated, and third-party app bars work without spawning helper processes.
 
+## Windows that are left out
+
+A program can take its window off the taskbar with `ITaskbarList::DeleteTab`. That tells Explorer, and it puts the property `ITaskList_Deleted`
+on the window. `AddTab` removes the property again, even when no taskbar is running. Explorer keeps its own record and there is no documented
+way to read it, so the two can disagree. Smooth only sees the property.
+
+`wins.rs` reports why a window should be left out, and `shown` in `core/tasks.rs` decides. Such a window stays out unless its app is in
+`always_show`. The same goes for windows that let clicks through. Tool windows and windows owned by another one are never offered.
 ## Hiding
 
 What a screen shows of the bar is one of four things (`Side` in `shell/overlay.rs`): all of it, only the pill, only a panel in the middle
