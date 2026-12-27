@@ -287,6 +287,7 @@ Snappy = Flink
 Scroll long titles = Lange Titel scrollen
 Colour from the album cover = Farbe aus dem Albumcover
 Animation effects are switched off in Windows, so everything appears at once here too. = Animationen sind in Windows deaktiviert, daher erscheint hier alles sofort.
+A contrast theme is switched on in Windows, so its colours are used here too. = In Windows ist ein Kontrastdesign aktiviert, daher gelten dessen Farben auch hier.
 Place on the screen = Position auf dem Bildschirm
 Bottom = Unten
 Top = Oben

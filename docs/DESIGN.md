@@ -47,6 +47,10 @@ changes, because none of them has a size of its own.
 Three backdrops: *live* (blurred windows behind, from the host backdrop brush), *wallpaper* (a blurred picture painted once, the
 cheapest that still looks like glass) and *solid* (also used when Windows is told to show no transparency).
 
+In a contrast theme the glass is solid and the palette has only the colours of the theme (`Palette::contrast`). Faint fills would not be seen there, so
+`Palette::edge` is set and shapes get an outline instead. Views draw them with `Ui::plate`, and what is on with `Ui::chosen`; both look as
+usual without such a theme.
+
 The live backdrop shows what is behind the *window*, never the glass below in the same window. So a menu, which opens over panels, has a second
 blur between backdrop and tint that takes care of those (`Glass::over`).
 

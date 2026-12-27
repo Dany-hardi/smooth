@@ -287,6 +287,7 @@ Snappy = Pörgős
 Scroll long titles = Hosszú címek görgetése
 Colour from the album cover = Szín az album borítójáról
 Animation effects are switched off in Windows, so everything appears at once here too. = Az animációs effektek ki vannak kapcsolva a Windowsban, ezért itt is minden egyszerre jelenik meg.
+A contrast theme is switched on in Windows, so its colours are used here too. = A Windowsban be van kapcsolva egy kontrasztos téma, ezért itt is annak a színei láthatók.
 Place on the screen = Hely a képernyőn
 Bottom = Alul
 Top = Felül
