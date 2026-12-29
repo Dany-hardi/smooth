@@ -434,6 +434,13 @@ does not blink this is a line in its menu, off at first.
 Menus of Windows stay on top by themselves, but what a program draws instead often does not. While such a window of a tray icon is in front, ours on
 that screen go right below it. A window the taskbar would show does not have that effect, or the bar would be gone for as long as it is in front.
 
+## Starting programs
+
+A program gets the rights of whoever starts it. When Smooth runs as administrator, everything it opens would too, so `util::start` then asks
+Explorer to do it, through the window of the desktop: programs, shortcuts, documents, addresses and apps by their id. Only *Run as administrator* starts
+something directly. If there is no Explorer to ask, nothing is started, and the pill says so for an app. Starting it with all rights after all would
+be the very thing nobody sees. Without administrator rights Smooth starts everything itself, as before.
+
 ## Badges
 
 `ITaskbarList3` in a program looks for the property `TaskbandHWND` on the taskbar and sends what it is told to the window in it, Explorer's list

@@ -159,6 +159,7 @@ Replacing a part of the system is only acceptable if it can never leave you with
 - A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
   puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
+- If you run it as administrator anyway, the apps you open do not inherit that. Only *Run as administrator* gives an app more rights.
 - If all else fails: `smooth --restore`.
 
 ## Getting it

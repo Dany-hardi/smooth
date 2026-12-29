@@ -17,6 +17,7 @@ use windows::Win32::System::Registry::*;
 use windows::Win32::System::SystemInformation::{GetSystemDirectoryW, GetSystemWindowsDirectoryW};
 use windows::Win32::System::Threading::*;
 use windows::Win32::System::Time::*;
+use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -421,18 +422,54 @@ pub fn open(target: &str) -> bool {
     run(target, "", false)
 }
 pub fn run(target: &str, args: &str, admin: bool) -> bool {
-    let dir = std::path::Path::new(target).parent().filter(|p| p.is_dir()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    start(target, args, if admin { "runas" } else { "open" }).is_ok()
+}
+/// Open a file with the program that changes such files.
+pub fn edit(path: &str) -> bool {
+    start(path, "", "edit").is_ok()
+}
+/// Whether we run as administrator ourselves.
+pub fn elevated() -> bool {
+    crate::wins::elevated(std::process::id())
+}
+/// What we start gets the rights we have. So when we run as administrator, Explorer starts it for us, and only what is
+/// meant to run as administrator does.
+pub(crate) fn start(target: &str, args: &str, verb: &str) -> Result<()> {
+    let dir = Path::new(target).parent().filter(|p| p.is_dir()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let admin = verb == "runas";
+    if !admin && elevated() {
+        return through_explorer(target, args, &dir, verb);
+    }
     unsafe {
         // Asked without a window of ours in front, Windows takes it for something in the background, and its question
         // waits minimized on the taskbar that is out of sight.
         let owner = admin.then(|| GetForegroundWindow()).filter(|w| crate::wins::pid(*w) == GetCurrentProcessId());
-        let r = ShellExecuteW(owner, if admin { w!("runas") } else { w!("open") }, &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWNORMAL);
-        r.0 as isize > 32
+        let r = ShellExecuteW(owner, &HSTRING::from(verb), &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWNORMAL);
+        if r.0 as isize > 32 {
+            Ok(())
+        } else {
+            Err(Error::from_thread())
+        }
     }
 }
-/// Open a file with the program that changes such files.
-pub fn edit(path: &str) -> bool {
-    unsafe { ShellExecuteW(None, w!("edit"), &HSTRING::from(path), None, None, SW_SHOWNORMAL).0 as isize > 32 }
+/// Through the window of the desktop, which belongs to the Explorer that runs all the time. What goes wrong with the target
+/// Explorer tells the user itself; an error here means that it could not be asked, and then nothing is started.
+fn through_explorer(target: &str, args: &str, dir: &str, verb: &str) -> Result<()> {
+    unsafe {
+        let all: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
+        let mut h = 0;
+        let desktop = all.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &VARIANT::default(), SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH)?;
+        let browser: IShellBrowser = desktop.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
+        let view: IShellFolderViewDual = browser.QueryActiveShellView()?.GetItemObject::<IDispatch>(SVGIO_BACKGROUND)?.cast()?;
+        let shell: IShellDispatch2 = view.Application()?.cast()?;
+        // The click was ours, so only we can let the new window come to the front.
+        let _ = AllowSetForegroundWindow(crate::wins::pid(hwnd(h as isize)));
+        shell.ShellExecute(&BSTR::from(target), &VARIANT::from(args), &VARIANT::from(dir), &VARIANT::from(verb), &VARIANT::from(SW_SHOWNORMAL.0))
+    }
+}
+/// Explorer itself, while there is none that could be asked. Windows gives it the usual rights again.
+pub fn start_explorer() {
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(explorer()), None, None, SW_SHOWNORMAL) };
 }
 /// The full path of a program that comes with Windows. By its name alone Windows would look next to our own file first,
 /// and that may still be in the folder for downloads.
